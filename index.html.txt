@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopikey | Full-Stack Store</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        header { background: #ff6600; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .price { color: #ff6600; font-weight: bold; font-size: 1.2em; }
+        button { background: #ff6600; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .cart-box { background: white; padding: 20px; border-radius: 8px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>SHOPIKEY</h1>
+    <div>Cart: <span id="cart-count">0</span> items | <a href="/api/orders" target="_blank" style="color:white;">View Admin Orders</a></div>
+</header>
+
+<div class="container">
+    <h2>Live Catalog (Loaded from Python Backend)</h2>
+    <div class="grid" id="product-list">Loading products...</div>
+
+    <div class="cart-box">
+        <h3>Your Cart</h3>
+        <ul id="cart-items"></ul>
+        <input type="text" id="phone" placeholder="M-Pesa Number (07...)" required>
+        <input type="text" id="promo" placeholder="Promo Code (KARIBU20)">
+        <button onclick="submitOrder()">Pay with M-Pesa</button>
+    </div>
+</div>
+
+<script>
+    let products = [];
+    let cart = [];
+
+    // Fetch products from Python Flask API
+    fetch('/api/products')
+        .then(res => res.json())
+        .then(data => {
+            products = data;
+            const list = document.getElementById("product-list");
+            list.innerHTML = "";
+            products.forEach(p => {
+                list.innerHTML += `
+                    <div class="card">
+                        <h3>${p.name}</h3>
+                        <p class="price">KES ${p.price.toLocaleString()}</p>
+                        <button onclick="addToCart(${p.id})">Add to Cart</button>
+                    </div>
+                `;
+            });
+        });
+
+    function addToCart(id) {
+        const item = products.find(p => p.id === id);
+        cart.push(item);
+        document.getElementById("cart-count").innerText = cart.length;
+        const list = document.getElementById("cart-items");
+        list.innerHTML += `<li>${item.name} - KES ${item.price.toLocaleString()}</li>`;
+    }
+
+    function submitOrder() {
+        const phone = document.getElementById("phone").value;
+        const promo = document.getElementById("promo").value;
+
+        fetch('/api/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cart, phone, promo })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) return alert(data.error);
+            alert(data.message);
+            cart = [];
+            document.getElementById("cart-count").innerText = "0";
+            document.getElementById("cart-items").innerHTML = "";
+        });
+    }
+</script>
+</body>
+</html>

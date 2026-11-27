@@ -1,0 +1,62 @@
+from datetime import datetime
+from flask import Flask, jsonify, render_template, request
+
+app = Flask(__name__, template_folder="../templates")
+
+# Simulated Database (In production, connect Supabase or PostgreSQL here)
+PRODUCTS = [
+    {"id": 101, "name": "Samsung Galaxy A55", "price": 48000, "stock": 5},
+    {"id": 102, "name": "HP Pavilion Laptop", "price": 75000, "stock": 3},
+    {"id": 103, "name": "Nunix 2.1CH Subwoofer", "price": 4500, "stock": 10},
+    {"id": 104, "name": "Men's Running Sneakers", "price": 2800, "stock": 8},
+]
+
+ORDERS = []
+
+
+@app.route("/")
+def home():
+  return render_template("index.html")
+
+
+@app.route("/api/products", methods=["GET"])
+def get_products():
+  return jsonify(PRODUCTS)
+
+
+@app.route("/api/checkout", methods=["POST"])
+def checkout():
+  data = request.json
+  cart = data.get("cart", [])
+  phone = data.get("phone", "")
+  promo = data.get("promo", "").strip().upper()
+
+  if not cart or not phone:
+    return jsonify({"error": "Cart and phone number are required"}), 400
+
+  total = sum(item["price"] for item in cart)
+  if promo == "KARIBU20":
+    total = int(total * 0.8)
+
+  # Save order to backend memory (Replace with Database INSERT in production)
+  order = {
+      "order_id": f"SHP-{len(ORDERS) + 1001}",
+      "phone": phone,
+      "total_kes": total,
+      "items": [item["name"] for item in cart],
+      "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+  }
+  ORDERS.append(order)
+
+  # NOTE: Real Safaricom Daraja STK Push API code goes right here
+
+  return jsonify({
+      "message": f"STK Push sent to {phone}! Order {order['order_id']} confirmed.",
+      "order": order,
+  })
+
+
+@app.route("/api/orders", methods=["GET"])
+def view_orders():
+  # Admin endpoint to see all placed orders
+  return jsonify(ORDERS)
