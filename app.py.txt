@@ -1,7 +1,8 @@
 from datetime import datetime
 from flask import Flask, jsonify, render_template, request
 
-app = Flask(__name__, template_folder="../templates")
+app = Flask(__name__, template_folder="templates")
+
 
 # Simulated Database (In production, connect Supabase or PostgreSQL here)
 PRODUCTS = [
